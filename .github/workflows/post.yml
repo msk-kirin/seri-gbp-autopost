@@ -54,3 +54,18 @@ jobs:
           git diff --staged --quiet || git commit -m "GBP投稿記録を更新"
           git pull --rebase --autostash
           git push
+
+      - name: Chatworkに失敗を通知
+        if: ${{ failure() }}
+        env:
+          CHATWORK_TOKEN: ${{ secrets.CHATWORK_TOKEN }}
+          CHATWORK_ROOM_ID: ${{ secrets.CHATWORK_ROOM_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$CHATWORK_TOKEN" ] || [ -z "$CHATWORK_ROOM_ID" ]; then
+            echo "Chatworkの設定がないため通知しない"; exit 0
+          fi
+          msg="[info][title]GBP自動投稿が失敗しました（一宮整骨院〜Seri〜）[/title]Googleの許可切れなどで投稿できませんでした。Claudeに「GBP投稿が失敗した」と伝えてください。
+          詳細: $RUN_URL[/info]"
+          curl -sS -f -X POST "https://api.chatwork.com/v2/rooms/$CHATWORK_ROOM_ID/messages" \
+            -H "X-ChatWorkToken: $CHATWORK_TOKEN" --data-urlencode "body=$msg" > /dev/null
